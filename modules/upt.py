@@ -1,93 +1,106 @@
 import os
 import time
 import platform
-import psutil
+
+try:
+    import psutil
+except ImportError:
+    psutil = None
 
 BOT_START = time.time()
 
 
-def gb(size):
-    return f"{size / (1024 ** 3):.2f}GB"
+def _gb(x):
+    return f"{x / (1024 ** 3):.2f}GB"
 
 
-def get_dependency_count():
-    try:
-        with open("requirements.txt", "r", encoding="utf-8") as f:
-            return len([
-                x.strip()
-                for x in f.readlines()
-                if x.strip() and not x.startswith("#")
-            ])
-    except:
-        return 0
+def _mb(x):
+    return f"{x / (1024 ** 2):.2f}MB"
 
 
-def get_status_by_ping(ping):
-    if ping < 200:
-        return "Mượt"
-    elif ping < 800:
-        return "Bình Thường"
-    return "Delay"
-
-
-def get_uptime():
-    uptime = int(time.time() - BOT_START)
-
-    h = uptime // 3600
-    m = (uptime % 3600) // 60
-    s = uptime % 60
-
+def _uptime():
+    t = int(time.time() - BOT_START)
+    h = t // 3600
+    m = (t % 3600) // 60
+    s = t % 60
     return f"{h:02}:{m:02}:{s:02}"
+
+
+def _get_user(snap):
+    uid = (
+        snap.get("senderID")
+        or snap.get("authorID")
+        or snap.get("userID")
+        or snap.get("fromID")
+    )
+    return f"User {uid}" if uid else "Unknown"
+
+
+def _bot_storage():
+    total = 0
+    for root, _, files in os.walk("."):
+        for f in files:
+            try:
+                total += os.path.getsize(os.path.join(root, f))
+            except:
+                pass
+    return _gb(total)
+
+
+def _get_cpu(process):
+    try:
+        # reset lần đầu để tránh 0.0%
+        process.cpu_percent(interval=None)
+        time.sleep(0.2)
+        return f"{process.cpu_percent(interval=0.2):.2f}%"
+    except:
+        return "0%"
 
 
 def handle(bot, snap: dict, arg: str) -> None:
     sent_ts = int(snap.get("timestamp") or 0)
+    ping = max(0, int(time.time() * 1000) - sent_ts) if sent_ts else 0
 
-    if sent_ts:
-        ping = max(0, int(time.time() * 1000) - sent_ts)
+    prefix = getattr(bot, "prefix", "/")
+
+    # ================= RAM + CPU =================
+    if psutil:
+        ram = psutil.virtual_memory()
+
+        total_ram = _gb(ram.total)
+        used_ram = _gb(ram.used)
+        free_ram = _gb(ram.available)
+
+        process = psutil.Process(os.getpid())
+        bot_ram = _mb(process.memory_info().rss)
+        bot_cpu = _get_cpu(process)
     else:
-        ping = 0
+        total_ram = used_ram = free_ram = "N/A"
+        bot_ram = "N/A"
+        bot_cpu = "N/A"
 
-    ram = psutil.virtual_memory()
-    disk = psutil.disk_usage("/")
-
-    total_ram = gb(ram.total)
-    used_ram = gb(ram.used)
-    free_ram = gb(ram.available)
-
-    total_disk = gb(disk.total)
-    used_disk = gb(disk.used)
-    free_disk = gb(disk.free)
-
-    try:
-        user_name = (
-            snap.get("senderName")
-            or snap.get("authorName")
-            or snap.get("name")
-            or str(snap.get("senderID"))
-        )
-    except:
-        user_name = "Unknown"
-
-    try:
-        prefix = bot.prefix
-    except:
-        prefix = "/"
+    # ================= DISK =================
+    if psutil:
+        disk = psutil.disk_usage("/")
+        total_disk = _gb(disk.total)
+        used_disk = _gb(disk.used)
+        free_disk = _gb(disk.free)
+    else:
+        total_disk = used_disk = free_disk = "N/A"
 
     msg = (
         f"⏰ Bây giờ là: {time.strftime('%H:%M:%S')} | {time.strftime('%d/%m/%Y')}\n"
-        f"⏳ Thời gian đã hoạt động: {get_uptime()}\n"
-        f"📝 Dấu lệnh mặc định: {prefix}\n"
-        f"🗂️ Số lượng package: {get_dependency_count()}\n"
-        f"🔣 Tình trạng bot: {get_status_by_ping(ping)}\n"
-        f"📋 Hệ điều hành: {platform.system()} {platform.release()} ({platform.machine()})\n"
-        f"💾 CPU: {os.cpu_count()} core(s)\n"
-        f"📊 RAM: {used_ram}/{total_ram} (đã dùng)\n"
-        f"🛢️ RAM trống: {free_ram}\n"
-        f"🗄️ Storage: {used_disk}/{total_disk} (đã dùng)\n"
-        f"📑 Storage trống: {free_disk}\n"
+        f"⏳ Uptime: {_uptime()}\n"
+        f"📝 Prefix: {prefix}\n"
+        f"📋 OS: {platform.system()} {platform.release()} ({platform.machine()})\n"
+        f"💾 CPU core: {os.cpu_count()} | Bot CPU: {bot_cpu}\n"
+        f"📊 RAM server: {used_ram}/{total_ram}\n"
+        f"🛢️ RAM free server: {free_ram}\n"
+        f"🤖 RAM bot: {bot_ram}\n"
+        f"🗄️ Storage server (/): {used_disk}/{total_disk}\n"
+        f"📦 Storage bot: {_bot_storage()}\n"
         f"🛜 Ping: {ping}ms\n"
-        f"👤 Yêu cầu bởi: {user_name}"
+        f"👤 User: {_get_user(snap)}"
     )
 
     bot._reply(snap, msg)
