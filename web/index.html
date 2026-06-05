@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>FBBot Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1120;--sidebar:#070d1a;--card:#141e30;--card2:#1a2540;
+  --border:#1e2d45;--primary:#3b82f6;--primary2:#2563eb;
+  --success:#10b981;--danger:#ef4444;--warn:#f59e0b;--purple:#a855f7;
+  --text:#e2e8f0;--muted:#4d6080;--muted2:#64748b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;overflow:hidden}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+/* SIDEBAR */
+.sidebar{width:220px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;position:fixed;z-index:200}
+.logo{padding:22px 18px 16px;border-bottom:1px solid var(--border)}
+.logo h2{font-size:1.25rem;font-weight:800;letter-spacing:-0.5px}
+.logo h2 em{color:var(--primary);font-style:normal}
+.logo p{font-size:0.7rem;color:var(--muted2);margin-top:3px}
+.nav{padding:12px 8px;flex:1;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.nb{display:flex;align-items:center;gap:10px;padding:9px 12px;border:none;background:transparent;color:var(--muted2);font-family:inherit;font-size:0.83rem;font-weight:600;border-radius:8px;cursor:pointer;transition:all .18s;width:100%;text-align:left}
+.nb:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.nb.active{background:rgba(59,130,246,.13);color:#60a5fa;box-shadow:inset 3px 0 0 var(--primary)}
+.nb .ico{font-size:1rem;width:20px;text-align:center}
+.sfoot{padding:14px 18px;border-top:1px solid var(--border);font-size:0.7rem;color:var(--muted)}
+
+/* MAIN */
+.main{margin-left:220px;flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:13px 22px;background:rgba(7,13,26,.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);flex-shrink:0}
+.topbar h1{font-size:1rem;font-weight:700}
+.badge{display:flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.badge.off{background:rgba(239,68,68,.1);color:var(--danger);border:1px solid rgba(239,68,68,.2)}
+.badge.on{background:rgba(16,185,129,.1);color:var(--success);border:1px solid rgba(16,185,129,.2)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.dot.pulse{animation:pdot 1.4s infinite}
+@keyframes pdot{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:20px}
+.page{display:none;animation:fu .25s ease}
+.page.active{display:flex;flex-direction:column;gap:16px}
+@keyframes fu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+.card-title{font-size:.9rem;font-weight:700;margin-bottom:3px}
+.card-sub{font-size:.75rem;color:var(--muted2);margin-bottom:14px}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.metric{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:15px;display:flex;align-items:center;gap:12px;transition:border-color .2s}
+.metric:hover{border-color:var(--primary)}
+.mico{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0}
+.mico.b{background:rgba(59,130,246,.15)}
+.mico.g{background:rgba(16,185,129,.15)}
+.mico.y{background:rgba(245,158,11,.15)}
+.mico.p{background:rgba(168,85,247,.15)}
+.ml h3{font-size:.65rem;color:var(--muted2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}
+.ml p{font-size:.95rem;font-weight:700}
+
+/* BTNS */
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{padding:8px 18px;border:none;border-radius:8px;font-size:.82rem;font-weight:700;font-family:inherit;cursor:pointer;transition:all .18s;display:inline-flex;align-items:center;gap:6px}
+.btn.prim{background:var(--primary);color:#fff}
+.btn.prim:hover{background:var(--primary2);box-shadow:0 4px 14px rgba(59,130,246,.3)}
+.btn.dang{background:var(--danger);color:#fff}
+.btn.dang:hover{background:#dc2626}
+.btn.gho{background:rgba(255,255,255,.06);color:#94a3b8;border:1px solid var(--border)}
+.btn.gho:hover{background:rgba(255,255,255,.1)}
+.btn.suc{background:var(--success);color:#fff}
+.btn.suc:hover{background:#059669}
+.btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none!important}
+.btn.sm{padding:5px 12px;font-size:.75rem}
+
+/* CONSOLE */
+.console{font-family:'JetBrains Mono',monospace;font-size:.75rem;background:#040910;color:#64748b;border-radius:10px;border:1px solid var(--border);padding:12px;overflow-y:auto;line-height:1.85}
+.console .line{display:flex;gap:8px;align-items:baseline}
+.console .ts{color:#1e3050;flex-shrink:0}
+.console .tag{flex-shrink:0;padding:1px 6px;border-radius:4px;font-size:.65rem;font-weight:700}
+.console .tag.bot{background:rgba(16,185,129,.15);color:var(--success)}
+.console .tag.cmd{background:rgba(59,130,246,.15);color:#60a5fa}
+.console .tag.err{background:rgba(239,68,68,.15);color:var(--danger)}
+.console .tag.web{background:rgba(168,85,247,.15);color:var(--purple)}
+.console .tag.send{background:rgba(245,158,11,.15);color:var(--warn)}
+.console .tag.boot{background:rgba(16,185,129,.12);color:#34d399}
+.console .txt{color:#94a3b8;word-break:break-all}
+.console .txt.ok{color:#10b981}
+.console .txt.error{color:#ef4444}
+.console .txt.warn{color:#f59e0b}
+
+/* CHAT */
+.chat-wrap{display:grid;grid-template-columns:240px 1fr;gap:0;height:calc(100vh - 130px);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.thread-list{background:var(--sidebar);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column}
+.thread-search{padding:10px;border-bottom:1px solid var(--border)}
+.thread-search input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:7px 10px;color:var(--text);font-family:inherit;font-size:.78rem}
+.thread-search input:focus{outline:none;border-color:var(--primary)}
+.thread-item{padding:12px 14px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.03);transition:background .15s}
+.thread-item:hover{background:rgba(255,255,255,.04)}
+.thread-item.active{background:rgba(59,130,246,.1)}
+.thread-name{font-size:.82rem;font-weight:600;color:var(--text);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thread-preview{font-size:.7rem;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thread-empty{padding:24px;text-align:center;font-size:.78rem;color:var(--muted)}
+.chat-main{display:flex;flex-direction:column;background:var(--card)}
+.chat-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.chat-header-name{font-size:.88rem;font-weight:700}
+.chat-header-id{font-size:.68rem;color:var(--muted2);font-family:'JetBrains Mono',monospace}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.msg{display:flex;flex-direction:column;max-width:72%}
+.msg.me{align-self:flex-end;align-items:flex-end}
+.msg.them{align-self:flex-start;align-items:flex-start}
+.bubble{padding:9px 13px;border-radius:12px;font-size:.82rem;line-height:1.5;word-break:break-word}
+.msg.me .bubble{background:var(--primary);color:#fff;border-bottom-right-radius:4px}
+.msg.them .bubble{background:var(--card2);color:var(--text);border-bottom-left-radius:4px}
+.msg-time{font-size:.62rem;color:var(--muted2);margin-top:3px;font-family:'JetBrains Mono',monospace}
+.chat-input-wrap{padding:12px 14px;border-top:1px solid var(--border);display:flex;gap:8px;flex-shrink:0}
+.chat-input-wrap textarea{flex:1;background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;color:var(--text);font-family:inherit;font-size:.82rem;resize:none;height:40px;max-height:100px;transition:border-color .2s}
+.chat-input-wrap textarea:focus{outline:none;border-color:var(--primary);height:80px}
+.chat-placeholder{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--muted2)}
+.chat-placeholder .ico{font-size:2.5rem;opacity:.3}
+.chat-placeholder p{font-size:.82rem}
+
+/* MODULES */
+.module-grid{display:grid;grid-template-columns:260px 1fr;gap:14px;height:calc(100vh - 130px)}
+.file-list{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.file-list-head{padding:12px 14px;border-bottom:1px solid var(--border);font-size:.82rem;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.file-items{overflow-y:auto;flex:1}
+.file-item{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.03);cursor:pointer;transition:background .15s;display:flex;justify-content:space-between;align-items:center}
+.file-item:hover{background:rgba(255,255,255,.04)}
+.file-item.active{background:rgba(59,130,246,.1)}
+.file-name{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:#38bdf8}
+.file-size{font-size:.68rem;color:var(--muted2)}
+.editor-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
+.editor-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.editor-filename{font-family:'JetBrains Mono',monospace;font-size:.82rem;color:#38bdf8;font-weight:600}
+.editor-actions{display:flex;gap:6px}
+.code-area{flex:1;background:#040910;color:#94a3b8;font-family:'JetBrains Mono',monospace;font-size:.75rem;border:none;padding:14px;resize:none;line-height:1.8;width:100%;outline:none}
+.editor-placeholder{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--muted2)}
+
+/* COMMANDS */
+.cmd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.cmd-card{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;transition:border-color .2s}
+.cmd-card:hover{border-color:var(--muted)}
+.cmd-left .cmd-name{font-family:'JetBrains Mono',monospace;font-size:.85rem;color:#38bdf8;font-weight:600}
+.cmd-left .cmd-desc{font-size:.72rem;color:var(--muted2);margin-top:3px}
+.toggle{width:42px;height:22px;background:var(--border);border-radius:99px;cursor:pointer;position:relative;transition:background .2s;border:none;flex-shrink:0}
+.toggle.on{background:var(--success)}
+.toggle::after{content:'';position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform .2s}
+.toggle.on::after{transform:translateX(20px)}
+
+/* FORM */
+.form-g{margin-bottom:14px}
+.form-g label{display:block;font-size:.72rem;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+input[type=text],textarea.inp{width:100%;background:#080e1c;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 13px;font-family:'JetBrains Mono',monospace;font-size:.8rem;transition:border-color .2s;resize:vertical}
+input[type=text]:focus,textarea.inp:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+.hint{font-size:.7rem;color:var(--muted2);margin-top:4px}
+.cookie-hint{font-size:.72rem;color:var(--warn);background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:7px;padding:8px 12px;margin-top:6px}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 20px;border-radius:9px;font-weight:700;font-size:.8rem;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;z-index:999}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.ok{background:#10b981;color:#fff}
+.toast.err{background:#ef4444;color:#fff}
+.toast.warn{background:#f59e0b;color:#000}
+
+/* NEW MODULE MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:500;display:none;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;width:360px}
+.modal h3{font-size:.95rem;font-weight:700;margin-bottom:16px}
+.modal-actions{display:flex;gap:8px;margin-top:16px}
+
+/* UPTIME BAR */
+.uptime-bar{background:rgba(59,130,246,.07);border:1px solid rgba(59,130,246,.15);border-radius:9px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.uptime-bar span{font-size:.78rem;color:var(--muted2)}
+.uptime-val{font-family:'JetBrains Mono',monospace;color:#38bdf8;font-weight:700;font-size:.85rem}
+
+@media(max-width:900px){.metrics{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo">
+    <h2>FB<em>Bot</em></h2>
+    <p>Dashboard quản lý bot</p>
+  </div>
+  <nav class="nav">
+    <button class="nb active" data-page="home"><span class="ico">🏠</span> Trang Chủ</button>
+    <button class="nb" data-page="chat"><span class="ico">💬</span> Chat</button>
+    <button class="nb" data-page="cmds"><span class="ico">⚡</span> Lệnh Bot</button>
+    <button class="nb" data-page="modules"><span class="ico">📂</span> File Lệnh</button>
+    <button class="nb" data-page="console"><span class="ico">🖥️</span> Console</button>
+    <button class="nb" data-page="config"><span class="ico">⚙️</span> Cấu Hình</button>
+  </nav>
+  <div class="sfoot">Render.com · Python Bot</div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <h1 id="page-title">Trang Chủ</h1>
+    <div class="badge off" id="status-badge">
+      <div class="dot" id="status-dot"></div>
+      <span id="status-text">Đã Dừng</span>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- HOME -->
+    <div class="page active" id="page-home">
+      <div class="metrics">
+        <div class="metric"><div class="mico b">🤖</div><div class="ml"><h3>Trạng Thái</h3><p id="m-status">Đã dừng</p></div></div>
+        <div class="metric"><div class="mico g">🆔</div><div class="ml"><h3>UID Bot</h3><p id="m-uid">—</p></div></div>
+        <div class="metric"><div class="mico y">⏱️</div><div class="ml"><h3>Uptime</h3><p id="m-uptime">00:00:00</p></div></div>
+        <div class="metric"><div class="mico p">📝</div><div class="ml"><h3>Log Lines</h3><p id="m-logcount">0</p></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Điều Khiển Bot</div>
+        <div class="card-sub">Khởi động hoặc tắt bot Facebook Messenger.</div>
+        <div class="uptime-bar"><span>Uptime:</span><span class="uptime-val" id="uptime-disp">00:00:00</span></div>
+        <div class="btn-row">
+          <button class="btn prim" id="btn-start" onclick="startBot()">▶ Khởi Động</button>
+          <button class="btn dang" id="btn-stop" onclick="stopBot()" disabled>⏹ Tắt Bot</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Log Nhanh</div>
+        <div class="card-sub">10 dòng log gần nhất. Xem đầy đủ ở tab Console.</div>
+        <div class="console" id="home-log" style="height:160px"></div>
+      </div>
+    </div>
+
+    <!-- CHAT -->
+    <div class="page" id="page-chat">
+      <div class="chat-wrap">
+        <div class="thread-list">
+          <div class="thread-search">
+            <input type="text" placeholder="🔍 Tìm thread..." oninput="filterThreads(this.value)" id="thread-search">
+          </div>
+          <div id="thread-items">
+            <div class="thread-empty">Chưa có tin nhắn.<br>Nhắn tin vào bot để hiện thread.</div>
+          </div>
+        </div>
+        <div class="chat-main" id="chat-main">
+          <div class="chat-placeholder">
+            <div class="ico">💬</div>
+            <p>Chọn một thread để xem tin nhắn</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMMANDS -->
+    <div class="page" id="page-cmds">
+      <div class="card">
+        <div class="card-title">Quản Lý Lệnh</div>
+        <div class="card-sub">Bật/tắt từng lệnh. Lệnh tắt sẽ không phản hồi dù bot đang chạy.</div>
+        <div class="cmd-grid" id="cmd-grid">Đang tải...</div>
+      </div>
+    </div>
+
+    <!-- MODULES -->
+    <div class="page" id="page-modules">
+      <div class="module-grid">
+        <div class="file-list">
+          <div class="file-list-head">
+            <span>📂 File Lệnh</span>
+            <button class="btn suc sm" onclick="showNewModal()">+ Tạo mới</button>
+          </div>
+          <div class="file-items" id="file-items">Đang tải...</div>
+        </div>
+        <div class="editor-wrap">
+          <div class="editor-head" id="editor-head">
+            <span class="editor-filename" id="editor-fname">Chọn file để chỉnh sửa</span>
+            <div class="editor-actions" id="editor-actions" style="display:none">
+              <button class="btn prim sm" onclick="saveModule()">💾 Lưu</button>
+              <button class="btn dang sm" onclick="deleteModule()">🗑 Xóa</button>
+            </div>
+          </div>
+          <div class="editor-placeholder" id="editor-placeholder">
+            <div style="font-size:2rem;opacity:.2">📄</div>
+            <p style="font-size:.8rem;color:var(--muted2)">Chọn file từ danh sách bên trái</p>
+          </div>
+          <textarea class="code-area" id="code-area" style="display:none" spellcheck="false"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONSOLE -->
+    <div class="page" id="page-console">
+      <div class="card" style="flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div>
+            <div class="card-title">Console Log</div>
+            <div class="card-sub" style="margin-bottom:0">Log thời gian thực, tự làm mới mỗi 2s.</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <select id="log-filter" onchange="renderConsole()" style="background:var(--card2);border:1px solid var(--border);color:var(--text);padding:5px 8px;border-radius:7px;font-size:.75rem;font-family:inherit">
+              <option value="">Tất cả</option>
+              <option value="bot">bot</option>
+              <option value="cmd">cmd</option>
+              <option value="send">send</option>
+              <option value="err">err</option>
+              <option value="web">web</option>
+            </select>
+            <button class="btn gho sm" onclick="clearConsole()">🗑 Xóa</button>
+            <button class="btn gho sm" onclick="toggleAutoScroll()" id="autoscroll-btn">📌 Auto-scroll: ON</button>
+          </div>
+        </div>
+        <div class="console" id="console-box" style="height:calc(100vh - 230px)"></div>
+      </div>
+    </div>
+
+    <!-- CONFIG -->
+    <div class="page" id="page-config">
+      <div class="card">
+        <div class="card-title">Cấu Hình Bot</div>
+        <div class="card-sub">Nhập cookie và thông số bot. Lưu xong mới nhấn Khởi Động.</div>
+        <div class="form-g">
+          <label>Cookie Facebook</label>
+          <textarea class="inp" id="cfg-cookies" rows="4" placeholder="Dán toàn bộ cookie vào đây (c_user=...; xs=...; ...)"></textarea>
+          <div class="cookie-hint">⚠️ Giữ bí mật — không chia sẻ cookie cho ai. File config.json đã được .gitignore bảo vệ.</div>
+        </div>
+        <div class="form-g">
+          <label>Prefix lệnh</label>
+          <input type="text" id="cfg-prefix" value="/" style="max-width:100px">
+          <div class="hint">Ký tự bắt đầu lệnh, ví dụ: / hoặc !</div>
+        </div>
+        <div class="form-g">
+          <label>Admin UIDs</label>
+          <input type="text" id="cfg-admins" placeholder="100012345678, 100087654321">
+          <div class="hint">UID admin cách nhau bằng dấu phẩy.</div>
+        </div>
+        <div class="btn-row" style="margin-top:6px">
+          <button class="btn prim" onclick="saveConfig()">💾 Lưu Cấu Hình</button>
+          <button class="btn gho" onclick="loadConfig()">🔄 Tải Lại</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- content -->
+</div><!-- main -->
+
+<!-- NEW MODULE MODAL -->
+<div class="modal-bg" id="new-modal">
+  <div class="modal">
+    <h3>➕ Tạo Module Mới</h3>
+    <div class="form-g">
+      <label>Tên lệnh (không dấu, không khoảng cách)</label>
+      <input type="text" id="new-mod-name" placeholder="vd: weather">
+    </div>
+    <div class="modal-actions">
+      <button class="btn prim" onclick="createNewModule()">Tạo</button>
+      <button class="btn gho" onclick="hideNewModal()">Hủy</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== STATE =====
+let currentThread = null;
+let currentModule = null;
+let allLogs = [];
+let autoScroll = true;
+let allThreads = [];
+
+// ===== NAV =====
+document.querySelectorAll('.nb').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.nb').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    const p = b.dataset.page;
+    document.getElementById('page-' + p).classList.add('active');
+    document.getElementById('page-title').textContent = b.textContent.trim();
+    if (p === 'config')  loadConfig();
+    if (p === 'cmds')    loadCommands();
+    if (p === 'modules') loadModules();
+    if (p === 'chat')    loadThreads();
+  });
+});
+
+// ===== TOAST =====
+function toast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', 2800);
+}
+
+// ===== STATUS =====
+function fmtUptime(s) {
+  const h = String(Math.floor(s/3600)).padStart(2,'0');
+  const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
+  const sec = String(s%60).padStart(2,'0');
+  return `${h}:${m}:${sec}`;
+}
+
+function updateStatus(d) {
+  const running = d.running;
+  const badge = document.getElementById('status-badge');
+  const dot   = document.getElementById('status-dot');
+  badge.className = 'badge ' + (running ? 'on' : 'off');
+  document.getElementById('status-text').textContent = running ? 'Đang chạy' : 'Đã Dừng';
+  dot.className = 'dot' + (running ? ' pulse' : '');
+  document.getElementById('m-status').textContent = running ? 'Đang chạy ✓' : 'Đã dừng';
+  document.getElementById('m-uid').textContent = d.uid || '—';
+  const ut = fmtUptime(d.uptime || 0);
+  document.getElementById('m-uptime').textContent = ut;
+  document.getElementById('uptime-disp').textContent = ut;
+  document.getElementById('btn-start').disabled = running;
+  document.getElementById('btn-stop').disabled  = !running;
+}
+
+// ===== LOGS =====
+function tagClass(tag) {
+  const m = {'bot':'bot','cmd':'cmd','err':'err','send':'send','web':'web','boot':'boot'};
+  return m[tag] || '';
+}
+
+function renderConsole() {
+  const filter = document.getElementById('log-filter')?.value || '';
+  const box = document.getElementById('console-box');
+  if (!box) return;
+  const filtered = filter ? allLogs.filter(l => l.tag === filter) : allLogs;
+  const was_bottom = box.scrollHeight - box.clientHeight <= box.scrollTop + 40;
+  box.innerHTML = filtered.map(l => {
+    const txt_cls = l.level === 'error' ? 'error' : l.level === 'warn' ? 'warn' : (l.tag === 'bot' || l.tag === 'boot' ? 'ok' : '');
+    return `<div class="line"><span class="ts">${l.ts}</span><span class="tag ${tagClass(l.tag)}">${l.tag}</span><span class="txt ${txt_cls}">${esc(l.msg)}</span></div>`;
+  }).join('');
+  if (autoScroll && (was_bottom || filtered.length < 5)) box.scrollTop = box.scrollHeight;
+}
+
+function renderHomeLog() {
+  const box = document.getElementById('home-log');
+  if (!box) return;
+  const last10 = allLogs.slice(-10);
+  box.innerHTML = last10.map(l => {
+    const txt_cls = l.level === 'error' ? 'error' : (l.tag === 'bot' ? 'ok' : '');
+    return `<div class="line"><span class="ts">${l.ts}</span><span class="tag ${tagClass(l.tag)}">${l.tag}</span><span class="txt ${txt_cls}">${esc(l.msg)}</span></div>`;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+  document.getElementById('m-logcount').textContent = allLogs.length;
+}
+
+function clearConsole() { allLogs = []; renderConsole(); renderHomeLog(); }
+
+function toggleAutoScroll() {
+  autoScroll = !autoScroll;
+  document.getElementById('autoscroll-btn').textContent = `📌 Auto-scroll: ${autoScroll ? 'ON' : 'OFF'}`;
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ===== POLL =====
+async function poll() {
+  try {
+    const [s, l] = await Promise.all([
+      fetch('/api/status').then(r => r.json()),
+      fetch('/api/logs?n=300').then(r => r.json()),
+    ]);
+    updateStatus(s);
+    allLogs = l.logs || [];
+    renderConsole();
+    renderHomeLog();
+    if (currentThread) pollChat(currentThread);
+  } catch(e) {}
+}
+
+// ===== BOT CONTROLS =====
+async function startBot() {
+  document.getElementById('btn-start').disabled = true;
+  try {
+    const r = await fetch('/api/start', {method:'POST'}).then(r => r.json());
+    toast(r.msg, r.ok ? 'ok' : 'err');
+  } catch(e) { toast('Lỗi kết nối', 'err'); }
+}
+
+async function stopBot() {
+  const r = await fetch('/api/stop', {method:'POST'}).then(r => r.json());
+  toast(r.msg, r.ok ? 'ok' : 'err');
+}
+
+// ===== CONFIG =====
+async function loadConfig() {
+  const cfg = await fetch('/api/config').then(r => r.json());
+  document.getElementById('cfg-prefix').value = cfg.prefix || '/';
+  document.getElementById('cfg-admins').value = (cfg.admins || []).join(', ');
+  if (cfg.cookies_hint) {
+    document.getElementById('cfg-cookies').placeholder = '🔒 ' + cfg.cookies_hint;
+  }
+}
+
+async function saveConfig() {
+  const cookies = document.getElementById('cfg-cookies').value.trim();
+  const prefix  = document.getElementById('cfg-prefix').value.trim();
+  const admins  = document.getElementById('cfg-admins').value.trim();
+  const r = await fetch('/api/config', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({cookies, prefix, admins})
+  }).then(r => r.json());
+  toast(r.msg, r.ok ? 'ok' : 'err');
+  if (r.ok) { document.getElementById('cfg-cookies').value = ''; loadConfig(); }
+}
+
+// ===== COMMANDS =====
+const CMD_DESCS = {
+  ping:'Kiểm tra độ trễ bot', help:'Hiển thị danh sách lệnh', id:'Xem threadID + userID',
+  echo:'Lặp lại nội dung', search:'Tìm user Facebook', unsend:'Thu hồi tin nhắn cuối',
+  pin:'Tìm ảnh Pinterest', love:'Gửi reaction ❤️', ff:'Tra thông tin Free Fire', lq:'QR chuyển khoản'
+};
+
+async function loadCommands() {
+  const d = await fetch('/api/commands').then(r => r.json());
+  const grid = document.getElementById('cmd-grid');
+  grid.innerHTML = d.commands.map(c => `
+    <div class="cmd-card" id="cmdcard-${c.name}">
+      <div class="cmd-left">
+        <div class="cmd-name">/${c.name}</div>
+        <div class="cmd-desc">${CMD_DESCS[c.name] || 'Lệnh tuỳ chỉnh'}</div>
+      </div>
+      <button class="toggle ${c.enabled ? 'on' : ''}" id="tog-${c.name}" onclick="toggleCmd('${c.name}')"></button>
+    </div>`).join('');
+}
+
+async function toggleCmd(name) {
+  const r = await fetch(`/api/commands/${name}/toggle`, {method:'POST'}).then(r => r.json());
+  if (r.ok) {
+    const tog = document.getElementById('tog-' + name);
+    if (r.enabled) tog.classList.add('on'); else tog.classList.remove('on');
+    toast(r.msg, 'ok');
+  }
+}
+
+// ===== MODULES =====
+async function loadModules() {
+  const d = await fetch('/api/modules').then(r => r.json());
+  const list = document.getElementById('file-items');
+  if (!d.files.length) { list.innerHTML = '<div style="padding:16px;font-size:.78rem;color:var(--muted2)">Chưa có module.</div>'; return; }
+  list.innerHTML = d.files.map(f => `
+    <div class="file-item ${currentModule === f.name ? 'active' : ''}" onclick="openModule('${f.name}')">
+      <span class="file-name">${f.filename}</span>
+      <span class="file-size">${(f.size/1024).toFixed(1)}kb</span>
+    </div>`).join('');
+}
+
+async function openModule(name) {
+  currentModule = name;
+  const d = await fetch(`/api/modules/${name}`).then(r => r.json());
+  if (!d.ok) { toast(d.msg, 'err'); return; }
+  document.getElementById('editor-fname').textContent = name + '.py';
+  document.getElementById('editor-actions').style.display = 'flex';
+  document.getElementById('editor-placeholder').style.display = 'none';
+  document.getElementById('code-area').style.display = 'block';
+  document.getElementById('code-area').value = d.content;
+  loadModules();
+}
+
+async function saveModule() {
+  if (!currentModule) return;
+  const content = document.getElementById('code-area').value;
+  const r = await fetch(`/api/modules/${currentModule}`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({content})
+  }).then(r => r.json());
+  toast(r.msg, r.ok ? 'ok' : 'err');
+  if (r.ok) loadModules();
+}
+
+async function deleteModule() {
+  if (!currentModule) return;
+  if (!confirm(`Xóa module ${currentModule}.py?`)) return;
+  const r = await fetch(`/api/modules/${currentModule}`, {method:'DELETE'}).then(r => r.json());
+  toast(r.msg, r.ok ? 'ok' : 'err');
+  if (r.ok) {
+    currentModule = null;
+    document.getElementById('editor-fname').textContent = 'Chọn file để chỉnh sửa';
+    document.getElementById('editor-actions').style.display = 'none';
+    document.getElementById('editor-placeholder').style.display = 'flex';
+    document.getElementById('code-area').style.display = 'none';
+    loadModules();
+  }
+}
+
+function showNewModal() { document.getElementById('new-modal').classList.add('show'); document.getElementById('new-mod-name').value = ''; document.getElementById('new-mod-name').focus(); }
+function hideNewModal() { document.getElementById('new-modal').classList.remove('show'); }
+
+async function createNewModule() {
+  const name = document.getElementById('new-mod-name').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
+  if (!name) { toast('Tên không hợp lệ', 'err'); return; }
+  const template = `def handle(bot, snap: dict, arg: str) -> None:\n    \"\"\"Lệnh /${name} — mô tả ở đây\"\"\"\n    bot._reply(snap, "✅ Lệnh /${name} hoạt động!")\n`;
+  const r = await fetch(`/api/modules/${name}`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({content: template})
+  }).then(r => r.json());
+  hideNewModal();
+  toast(r.msg, r.ok ? 'ok' : 'err');
+  if (r.ok) { loadModules(); setTimeout(() => openModule(name), 300); }
+}
+
+// ===== CHAT =====
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+
+async function loadThreads() {
+  const d = await fetch('/api/threads').then(r => r.json());
+  allThreads = d.threads || [];
+  renderThreadList(allThreads);
+}
+
+function filterThreads(q) {
+  const filtered = q ? allThreads.filter(t => t.name.toLowerCase().includes(q.toLowerCase()) || t.id.includes(q)) : allThreads;
+  renderThreadList(filtered);
+}
+
+function renderThreadList(threads) {
+  const el = document.getElementById('thread-items');
+  if (!threads.length) {
+    el.innerHTML = '<div class="thread-empty">Chưa có thread nào.<br>Nhắn vào bot để hiện ở đây.</div>';
+    return;
+  }
+  el.innerHTML = threads.map(t => `
+    <div class="thread-item ${currentThread === t.id ? 'active' : ''}" onclick="openThread('${t.id}','${esc(t.name)}')">
+      <div class="thread-name">${esc(t.name)}</div>
+      <div class="thread-preview">${esc(t.last_msg || '')}</div>
+    </div>`).join('');
+}
+
+async function openThread(id, name) {
+  currentThread = id;
+  loadThreads();
+  const main = document.getElementById('chat-main');
+  main.innerHTML = `
+    <div class="chat-header">
+      <div>
+        <div class="chat-header-name">${esc(name)}</div>
+        <div class="chat-header-id">${id}</div>
+      </div>
+      <button class="btn gho sm" onclick="renameThread('${id}')">✏️ Đổi tên</button>
+    </div>
+    <div class="chat-msgs" id="chat-msgs-${id}">Đang tải...</div>
+    <div class="chat-input-wrap">
+      <textarea id="chat-input" placeholder="Nhập tin nhắn... (Enter để gửi)" onkeydown="handleChatKey(event,'${id}')"></textarea>
+      <button class="btn prim" onclick="sendChatMsg('${id}')">Gửi</button>
+    </div>`;
+  await pollChat(id);
+}
+
+async function pollChat(id) {
+  if (!document.getElementById('chat-msgs-' + id)) return;
+  const d = await fetch(`/api/threads/${id}/messages`).then(r => r.json());
+  const box = document.getElementById('chat-msgs-' + id);
+  if (!box) return;
+  const wasBottom = box.scrollHeight - box.clientHeight <= box.scrollTop + 50;
+  const msgs = d.messages || [];
+  if (!msgs.length) { box.innerHTML = '<div style="text-align:center;color:var(--muted2);font-size:.78rem;padding:20px">Chưa có tin nhắn</div>'; return; }
+  box.innerHTML = msgs.map(m => `
+    <div class="msg ${m.from_bot ? 'me' : 'them'}">
+      <div class="bubble">${esc(m.body)}</div>
+      <div class="msg-time">${fmtTime(m.ts)}</div>
+    </div>`).join('');
+  if (wasBottom || msgs.length < 5) box.scrollTop = box.scrollHeight;
+}
+
+function handleChatKey(e, id) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMsg(id); }
+}
+
+async function sendChatMsg(id) {
+  const inp = document.getElementById('chat-input');
+  const content = inp.value.trim();
+  if (!content) return;
+  inp.value = '';
+  const r = await fetch(`/api/threads/${id}/send`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({content})
+  }).then(r => r.json());
+  if (!r.ok) toast(r.msg, 'err');
+  else await pollChat(id);
+}
+
+async function renameThread(id) {
+  const name = prompt('Đổi tên thread:');
+  if (!name) return;
+  await fetch(`/api/threads/${id}/name`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({name})
+  });
+  toast('Đã đổi tên!');
+  loadThreads();
+}
+
+// ===== INIT =====
+poll();
+setInterval(poll, 2000);
+loadConfig();
+</script>
+</body>
+</html>
